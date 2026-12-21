@@ -1,0 +1,54 @@
+server:
+  port: 8103
+
+spring:
+  application:
+    name: agentguard-knowledge
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:5432/agentguard}
+    username: ${PG_USER:postgres}
+    password: ${PG_PASSWORD:agentguard}
+  ai:
+    openai:
+      api-key: ${AI_API_KEY:}
+      base-url: ${AI_BASE_URL:https://api.siliconflow.cn/v1}
+      embedding:
+        options:
+          model: ${AI_EMBEDDING_MODEL:BAAI/bge-m3}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1024
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 50
+
+nacos:
+  url: ${NACOS_URL:http://localhost:8848}
+  service-name: agentguard-knowledge
+
+spring.ai:
+  mcp:
+    server:
+      name: agentguard-knowledge
+      version: 0.1.0
+
+knowledge:
+  docs-dir: ${KNOWLEDGE_DOCS_DIR:./data/docs}
+  rag:
+    chunk-size: 600
+    vector-top-k: 20
+    keyword-top-k: 20
+    rerank:
+      enabled: ${RAG_RERANK_ENABLED:true}
+      model: ${AI_RERANK_MODEL:BAAI/bge-reranker-v2-m3}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    com.agentguard: INFO

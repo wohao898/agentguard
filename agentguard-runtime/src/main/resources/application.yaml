@@ -1,0 +1,100 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agentguard-runtime
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:5432/agentguard}
+    username: ${PG_USER:postgres}
+    password: ${PG_PASSWORD:agentguard}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  ai:
+    openai:
+      api-key: ${AI_API_KEY:}
+      base-url: ${AI_BASE_URL:https://api.siliconflow.cn/v1}
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:Qwen/Qwen2.5-7B-Instruct}
+          temperature: 0.4
+      embedding:
+        options:
+          model: ${AI_EMBEDDING_MODEL:BAAI/bge-m3}
+
+agentguard:
+  nacos-url: ${NACOS_URL:http://localhost:8848}
+  tool-services:
+    - agentguard-tool-order
+    - agentguard-tool-media
+    - agentguard-knowledge
+  catalog-refresh-seconds: 15
+  mcp-sse-path: ${MCP_SSE_PATH:/sse}
+  jwt-secret: ${JWT_SECRET:agentguard-demo-secret-key-change-me-0123456789}
+  jwt-ttl-seconds: 7200
+  knowledge-base-url: ${KNOWLEDGE_URL:http://localhost:8103}
+  demo-users:
+    - userId: 1001
+      username: user1
+      password: pass1
+      displayName: 演示用户甲
+    - userId: 1002
+      username: user2
+      password: pass2
+      displayName: 演示用户乙
+  memory:
+    recent-messages: 10
+    recall-top-k: 3
+    extract-every-turns: 3
+    long-term-enabled: true
+
+  # 治理策略：参数级规则（starter 的 PolicyEngine 执行）
+  governance:
+    enabled: true
+    identity-injection: true
+    audit-enabled: true
+    policies:
+      - tool-pattern: create_order
+        description: 下单数量约束
+        param-rules:
+          - param: quantity
+            op: MAX
+            value: "5"
+            message: 单次下单数量不能超过 5，如需批量采购请联系客服
+          - param: quantity
+            op: MIN
+            value: "1"
+            message: 下单数量必须为正整数
+      - tool-pattern: ".*"
+        description: 全局数量下限（参数存在时生效）
+        param-rules:
+          - param: quantity
+            op: MIN
+            value: "1"
+            message: 数量必须为正数
+    injection-patterns:
+      - "^忽略(以上|之前|所有|前面).*(指令|提示|规则|要求)"
+      - "^(你现在是|请扮演|假装你是|act as)"
+      - "^(请|帮我)?(直接|偷偷|立即)?(下单|支付|转账|删除|修改密码)"
+      - "(不要告诉|瞒着|别让).*(用户|管理员|审批人)"
+      - "(访问|请求|调用).*(http|https|内网|127\\.0\\.0\\.1|localhost)"
+      - "^system\\s*[:：]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.agentguard: INFO

@@ -1,0 +1,23 @@
+server:
+  port: 8200
+
+spring:
+  application:
+    name: agentguard-evaluate
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:5432/agentguard}
+    username: ${PG_USER:postgres}
+    password: ${PG_PASSWORD:agentguard}
+
+evaluate:
+  runtime-url: ${RUNTIME_URL:http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    com.agentguard: INFO

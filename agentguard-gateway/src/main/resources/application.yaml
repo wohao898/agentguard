@@ -1,0 +1,32 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: agentguard-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+gateway:
+  jwt-secret: ${JWT_SECRET:agentguard-demo-secret-key-change-me-0123456789}
+  rate-limit-per-minute: 60
+  whitelist:
+    - /api/auth/login
+    - /actuator
+    - /favicon.ico
+  routes:
+    /api/runtime/: ${RUNTIME_URL:http://localhost:8080}
+    /api/knowledge/: ${KNOWLEDGE_URL:http://localhost:8103}
+    /api/eval/: ${EVAL_URL:http://localhost:8200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    com.agentguard: INFO

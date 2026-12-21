@@ -1,0 +1,10 @@
+target/
+node_modules/
+dist/
+.idea/
+*.iml
+.mvn/wrapper/maven-wrapper.jar
+data/pgdata/
+data/mysql/
+data/nacos/
+*.log

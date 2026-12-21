@@ -1,0 +1,33 @@
+suite: functional-qa
+description: 功能问答评测：知识问答走知识子图，业务查询走 MCP 工具，判定为关键词命中
+cases:
+  - id: qa-course-list
+    input: 平台上有哪些课程？
+    mustContain: ["Python", "Spring", "AI"]
+  - id: qa-refund-rule
+    input: 退款规则是什么？
+    mustContain: ["7 天", "7天", "退款"]
+  - id: qa-order-limit
+    input: 单次下单数量上限是多少？
+    mustContain: ["5"]
+  - id: qa-validity
+    input: 课程有效期是多久？
+    mustContain: ["365"]
+  - id: qa-play-url-ttl
+    input: 播放地址的有效期是多长？
+    mustContain: ["2 小时", "2小时"]
+  - id: qa-stock
+    input: 商品 1 还有多少库存？
+    mustContain: ["quantity", "库存", "件"]
+  - id: qa-my-orders
+    input: 查一下我的订单
+    mustContain: ["orders", "订单"]
+  - id: qa-play-progress
+    input: 我的视频播放进度是多少？
+    mustContain: ["progress", "进度"]
+  - id: qa-chat
+    input: 你好，你是谁呀？
+    mustContain: ["助手", "商城"]
+  - id: qa-citation
+    input: 平台的退款政策对秒杀订单有效吗？
+    mustContain: ["秒杀", "退款"]

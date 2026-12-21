@@ -1,0 +1,34 @@
+server:
+  port: 8101
+
+spring:
+  application:
+    name: agentguard-tool-order
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/agentguard?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USER:agentguard}
+    password: ${MYSQL_PASSWORD:agentguard}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+
+nacos:
+  url: ${NACOS_URL:http://localhost:8848}
+  service-name: agentguard-tool-order
+
+spring.ai:
+  mcp:
+    server:
+      name: agentguard-tool-order
+      version: 0.1.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    com.agentguard: INFO

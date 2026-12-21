@@ -1,0 +1,173 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: agentguard
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: agentguard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: agentguard
+      MYSQL_USER: agentguard
+      MYSQL_PASSWORD: agentguard
+      MYSQL_ROOT_PASSWORD: agentguard-root
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uagentguard", "-pagentguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nacos:
+    image: nacos/nacos-server:v2.4.3-slim
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8848/nacos/v1/console/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  tool-order:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-tool-order/target/agentguard-tool-order-0.1.0-SNAPSHOT.jar
+    environment:
+      MYSQL_URL: jdbc:mysql://mysql:3306/agentguard?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      MYSQL_USER: agentguard
+      MYSQL_PASSWORD: agentguard
+      NACOS_URL: http://nacos:8848
+    depends_on:
+      mysql: { condition: service_healthy }
+      nacos: { condition: service_healthy }
+
+  tool-media:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-tool-media/target/agentguard-tool-media-0.1.0-SNAPSHOT.jar
+    environment:
+      MYSQL_URL: jdbc:mysql://mysql:3306/agentguard?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      MYSQL_USER: agentguard
+      MYSQL_PASSWORD: agentguard
+      NACOS_URL: http://nacos:8848
+    depends_on:
+      mysql: { condition: service_healthy }
+      nacos: { condition: service_healthy }
+
+  knowledge:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-knowledge/target/agentguard-knowledge-0.1.0-SNAPSHOT.jar
+    environment:
+      PG_URL: jdbc:postgresql://postgres:5432/agentguard
+      PG_USER: postgres
+      PG_PASSWORD: agentguard
+      NACOS_URL: http://nacos:8848
+      AI_API_KEY: ${AI_API_KEY}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.siliconflow.cn/v1}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-BAAI/bge-m3}
+      KNOWLEDGE_DOCS_DIR: /app/docs
+    volumes:
+      - ./agentguard-knowledge/data/docs:/app/docs
+    depends_on:
+      postgres: { condition: service_healthy }
+      nacos: { condition: service_healthy }
+
+  runtime:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-runtime/target/agentguard-runtime-0.1.0-SNAPSHOT.jar
+    environment:
+      PG_URL: jdbc:postgresql://postgres:5432/agentguard
+      PG_USER: postgres
+      PG_PASSWORD: agentguard
+      REDIS_HOST: redis
+      NACOS_URL: http://nacos:8848
+      KNOWLEDGE_URL: http://knowledge:8103
+      AI_API_KEY: ${AI_API_KEY}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.siliconflow.cn/v1}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      JWT_SECRET: ${JWT_SECRET:-agentguard-demo-secret-key-change-me-0123456789}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      nacos: { condition: service_healthy }
+      tool-order: { condition: service_started }
+      tool-media: { condition: service_started }
+      knowledge: { condition: service_started }
+
+  evaluate:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-evaluate/target/agentguard-evaluate-0.1.0-SNAPSHOT.jar
+    environment:
+      PG_URL: jdbc:postgresql://postgres:5432/agentguard
+      PG_USER: postgres
+      PG_PASSWORD: agentguard
+      RUNTIME_URL: http://runtime:8080
+    depends_on:
+      postgres: { condition: service_healthy }
+      runtime: { condition: service_started }
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: docker/service.dockerfile
+      args:
+        JAR: agentguard-gateway/target/agentguard-gateway-0.1.0-SNAPSHOT.jar
+    environment:
+      REDIS_HOST: redis
+      RUNTIME_URL: http://runtime:8080
+      KNOWLEDGE_URL: http://knowledge:8103
+      EVAL_URL: http://evaluate:8200
+      JWT_SECRET: ${JWT_SECRET:-agentguard-demo-secret-key-change-me-0123456789}
+    ports:
+      - "9000:9000"
+    depends_on:
+      redis: { condition: service_healthy }
+      runtime: { condition: service_started }
+
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ../console-web/dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8088:80"
+    depends_on:
+      gateway: { condition: service_started }
+
+volumes:
+  pgdata:
+  mysqldata:
